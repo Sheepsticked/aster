@@ -26,6 +26,8 @@ REPO=$(CDPATH='' cd -- "$SELF/../.." && pwd)
 MSG_NAME=update.sh
 # shellcheck source=install/lib/messages.sh
 . "$SELF/../lib/messages.sh"
+# shellcheck source=install/lib/env.sh
+. "$SELF/../lib/env.sh"
 HOME_DIR="$REPO/data"
 MODE=''
 ASSUME_YES=0
@@ -51,7 +53,7 @@ COMPOSE_FILE="$REPO/docker-compose.yml"
 [ -f "$ENV_FILE" ] || die "no $ENV_FILE — is this an Aster host? (--home names another home)"
 
 compose() { ASTER_REPO=$REPO ASTER_HOME=$HOME_DIR docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"; }
-value() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; }
+value() { env_file_value "$ENV_FILE" "$1"; }
 
 [ -n "$MODE" ] || MODE=$(value ASTER_IMAGE_SOURCE)
 [ -n "$MODE" ] || MODE=build

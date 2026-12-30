@@ -242,6 +242,28 @@ rerun=$(ASTER_ADMIN_PASSWORD=$PASSWORD ASTER_SYSTEM_ROOT="$SYS" ASTER_ENV_FILE="
 check "the port is still the one it was installed with" "$(sed -n 's/^ASTER_HTTP_PORT=//p' "$HOME_DIR/.env")" '18099'
 check "and that run changed nothing either" "$(printf '%s' "$rerun" | tail -1)" 'CHANGED=0'
 
+# A .env written before the first install is used: a copy of the example, and values with comments or quotes.
+printf '\n== a .env prepared before the first install\n'
+prepared="$WORK/prepared"
+env_of() { sed -n "s/^$2=//p" "$1/.env"; }
+prepare_run() {
+  ASTER_ADMIN_PASSWORD=$PASSWORD ASTER_SYSTEM_ROOT="$SYS" ASTER_IMAGE_SOURCE='' \
+    ASTER_ENV_FILE="$1/.env" "$INSTALL" --home "$1" --non-interactive --skip-up 2>&1 | tail -1
+}
+mkdir -p "$prepared/copy" "$prepared/comments"
+sed -e 's/^ASTER_HTTP_PORT=.*/ASTER_HTTP_PORT=18096/' -e 's/^ASTER_IMAGE_SOURCE=.*/ASTER_IMAGE_SOURCE=build/' \
+  "$REPO/install/env.example" > "$prepared/copy/.env"
+check "a copied env.example installs" "$(prepare_run "$prepared/copy" | cut -d= -f1)" 'CHANGED'
+check "its port is used" "$(env_of "$prepared/copy" ASTER_HTTP_PORT)" '18096'
+check "its empty image names get the defaults of a build" \
+  "$(env_of "$prepared/copy" ASTER_IMAGE_NS):$(env_of "$prepared/copy" ASTER_VERSION)" 'aster:dev'
+check "a second run changes nothing" "$(prepare_run "$prepared/copy")" 'CHANGED=0'
+printf 'ASTER_HTTP_PORT=18095   # web\r\nASTER_IMAGE_SOURCE="build" # local\nASTER_IMAGE_NS='"'aster'"'\nASTER_VERSION=dev # tag\n' \
+  > "$prepared/comments/.env"
+prepare_run "$prepared/comments" >/dev/null
+check "comments and quotes are not part of a value" \
+  "$(for key in HTTP_PORT IMAGE_SOURCE IMAGE_NS VERSION; do env_of "$prepared/comments" "ASTER_$key"; done | paste -sd' ')" '18095 build aster dev'
+
 # Switching a --build appliance (aster/aster-*:dev) to --pull must switch the image names too.
 printf '\n== --pull on an appliance that was built locally\n'
 switch_home="$WORK/switch"

@@ -23,6 +23,8 @@ REPO=$(CDPATH='' cd -- "$SELF/../.." && pwd)
 MSG_NAME=doctor.sh
 # shellcheck source=install/lib/messages.sh
 . "$SELF/../lib/messages.sh"
+# shellcheck source=install/lib/env.sh
+. "$SELF/../lib/env.sh"
 HOME_DIR="$REPO/data"
 WRITE_SECONDS=0
 PROBLEMS=0
@@ -69,7 +71,7 @@ ENV_FILE=${ASTER_ENV_FILE:-$REPO/.env}
 [ -f "$ENV_FILE" ] || [ ! -f "$HOME_DIR/.env" ] || ENV_FILE="$HOME_DIR/.env"
 # The controller's own default (src/env.js) when the .env does not say; install.sh always writes the line.
 HTTP_PORT=80
-[ -f "$ENV_FILE" ] && HTTP_PORT=$(sed -n 's/^ASTER_HTTP_PORT=//p' "$ENV_FILE" | tail -1)
+[ -f "$ENV_FILE" ] && HTTP_PORT=$(env_file_value "$ENV_FILE" ASTER_HTTP_PORT)
 HTTP_PORT=${HTTP_PORT:-80}
 
 printf 'Aster doctor — %s (home %s)\n' "$REPO" "$HOME_DIR"

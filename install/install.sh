@@ -73,6 +73,8 @@ did() { CHANGED=$((CHANGED + 1)); printf '   changed: %s\n' "$*"; }
 MSG_NAME=install.sh
 # shellcheck source=install/lib/messages.sh
 . "$SELF/lib/messages.sh"
+# shellcheck source=install/lib/env.sh
+. "$SELF/lib/env.sh"
 have() { command -v "$1" >/dev/null 2>&1; }
 is_root() { [ "$(id -u)" -eq 0 ]; }
 # Whether version $1 is $2 or newer, by its leading dotted number ("2.40.3+ds1" is 2.40.3).
@@ -179,7 +181,7 @@ fi
 SECRETS="$HOME_DIR/config/secrets.env"
 
 # Options not given on this run come from the installed .env before any default, so a re-run never moves the appliance.
-env_value() { [ -f "$ENV_FILE" ] && sed -n "s/^$1=//p" "$ENV_FILE" | tail -1 || true; }
+env_value() { env_file_value "$ENV_FILE" "$1"; }
 
 [ -n "$HTTP_PORT" ] || HTTP_PORT=$(env_value ASTER_HTTP_PORT)
 [ -n "$HTTP_PORT" ] || HTTP_PORT=$DEFAULT_HTTP_PORT

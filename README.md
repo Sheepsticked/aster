@@ -60,13 +60,22 @@ Other Quectel EC, SimCom and Huawei 3G modems supported by these drivers should 
 sudo git clone https://github.com/Sheepsticked/aster.git /srv/aster
 ```
 
-2. Run the installer and choose an admin password. Add `--install-docker` if you do not have Docker yet
+2. Optional: to change the port or other [settings](#settings) before the installation, copy the example file and edit it
+
+```sh
+cd /srv/aster
+sudo cp install/env.example .env
+sudo nano .env
+```
+
+3. Run the installer and choose an admin password. Add `--install-docker` if you do not have Docker yet
 
 ```sh
 sudo /srv/aster/install/install.sh
 ```
 
-3. Open `http://SERVER_IP/` and sign in
+4. Open `http://SERVER_IP/` and sign in. If you changed the port, add it to the address, for example
+   `http://SERVER_IP:8080/`
 
 If the installer asks for a reboot, reboot before the first call.
 
@@ -123,7 +132,8 @@ To send messages from one sender to other chats, add a **Sender rule** on the pa
 
 ### Settings
 
-The installer creates the file `/srv/aster/.env`. Run `sudo aster start` after you change it.
+The settings are in the file `/srv/aster/.env`. If you did not create it, the installer does. You can change it at any time
+and apply the change with `sudo aster start`.
 
 | Name | Default value | Description |
 | --- | --- | --- |

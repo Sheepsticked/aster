@@ -175,7 +175,7 @@ touch "$FAKE/mm-active" "$FAKE/mm-flag"
 
 mkdir -p "$CHECKOUT/install/bin" "$CHECKOUT/install/lib" "$CHECKOUT/tools"
 cp "$REPO/install/bin/migrate.sh" "$MIGRATE"
-cp "$REPO/install/lib/messages.sh" "$CHECKOUT/install/lib/messages.sh"
+cp "$REPO"/install/lib/*.sh "$CHECKOUT/install/lib/"
 : > "$CHECKOUT/tools/import-old-registry.js"
 mkdir -p "$HOME_DIR/config" "$HOME_DIR/state"
 printf 'ASTER_HTTP_PORT=18123\nASTER_IMAGE_NS=aster\nASTER_VERSION=dev\n' > "$CHECKOUT/.env"

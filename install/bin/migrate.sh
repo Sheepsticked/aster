@@ -42,6 +42,8 @@ usage() { sed -n '2,/^[^#]/{/^#/p;}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//';
 MSG_NAME=migrate.sh
 # shellcheck source=install/lib/messages.sh
 . "$SELF/../lib/messages.sh"
+# shellcheck source=install/lib/env.sh
+. "$SELF/../lib/env.sh"
 
 while [ $# -gt 0 ]; do
   case $1 in
@@ -126,7 +128,7 @@ confirm() {
   esac
 }
 
-env_value() { if [ -f "$ENV_FILE" ]; then sed -n "s/^$1=//p" "$ENV_FILE" | tail -1; fi; }
+env_value() { env_file_value "$ENV_FILE" "$1"; }
 controller_image() {
   local ns version
   ns=$(env_value ASTER_IMAGE_NS)
