@@ -644,6 +644,47 @@ printf '%s dwc_otg.fiq_fsm_mask=0xf quiet\n' "$BOOT_LINE" > "$OLD_PI/boot/cmdlin
 pi_install "$OLD_PI" > /dev/null
 check "a /boot/cmdline.txt alone gets 0x3 in place of 0xf" "$(cat "$OLD_PI/boot/cmdline.txt")" "$BOOT_LINE dwc_otg.fiq_fsm_mask=0x3 quiet"
 
+# A cmdline.txt whose first line is not a kernel command line is not touched.
+ODD_PI="$WORK/odd-pi"
+fake_pi "$ODD_PI" bound 15
+mkdir -p "$ODD_PI/boot"
+printf '\n%s\n' "$BOOT_LINE" > "$ODD_PI/boot/cmdline.txt"
+odd_out=$(pi_install "$ODD_PI"); odd_status=$?
+check_true "an install with an odd cmdline.txt still succeeds" "$odd_status"
+check "a first line without root= is left as it is, with no copy" \
+  "$(od -c "$ODD_PI/boot/cmdline.txt" | head -1 | awk '{print $2}')/$(find "$ODD_PI/boot" -name '*.before-aster' | wc -l)" '\n/0'
+check "and says so" "$(said "$odd_out" 'its first line has no root=, so it was left as it is')" '2'
+
+# A boot partition that takes no new file (full, read-only) keeps cmdline.txt as it was; the install goes on.
+if [ "$(id -u)" -ne 0 ]; then
+  FULL_PI="$WORK/full-pi"
+  fake_pi "$FULL_PI" bound 15
+  mkdir -p "$FULL_PI/boot"
+  printf '%s\n' "$BOOT_LINE" > "$FULL_PI/boot/cmdline.txt"
+  chmod 555 "$FULL_PI/boot"
+  full_out=$(pi_install "$FULL_PI"); full_status=$?
+  chmod 755 "$FULL_PI/boot"
+  check_true "an install on an unwritable boot partition still succeeds" "$full_status"
+  check "cmdline.txt is unchanged and nothing is left beside it" \
+    "$(cat "$FULL_PI/boot/cmdline.txt")/$(ls "$FULL_PI/boot")" "$BOOT_LINE/cmdline.txt"
+  check "the warning says what to do" "$(said "$full_out" 'a copy of it could not be written there')" '2'
+fi
+
+# A write that fails part way (here a file size limit; on a Pi a full card or an I/O error) never leaves an empty or
+# partial cmdline.txt in place of the old one. The copy from an earlier run is already there.
+CUT_PI="$WORK/cut-pi"
+fake_pi "$CUT_PI" bound 15
+mkdir -p "$CUT_PI/boot"
+LONG_LINE="$BOOT_LINE $(printf 'x%.0s' $(seq 1 3000))"
+printf '%s\n' "$LONG_LINE" > "$CUT_PI/boot/cmdline.txt"
+cp "$CUT_PI/boot/cmdline.txt" "$CUT_PI/boot/cmdline.txt.before-aster"
+cut_out=$(trap '' XFSZ; ulimit -f 2; pi_install "$CUT_PI"); cut_status=$?
+check_true "an install whose cmdline.txt write fails still succeeds" "$cut_status"
+check "cmdline.txt keeps its old line and no temporary file is left" \
+  "$(cmp -s "$CUT_PI/boot/cmdline.txt" "$CUT_PI/boot/cmdline.txt.before-aster" && echo same)/$(find "$CUT_PI/boot" -name '*.tmp.*' | wc -l)" 'same/0'
+check "and it says the new one could not be written, not that it was added" \
+  "$(said "$cut_out" 'the new one could not be written to the card')/$(said "$cut_out" 'added dwc_otg')" '2/0'
+
 # A Pi 4 or 5 carries the driver in its kernel without using it: nothing is written, nothing is said.
 PI5="$WORK/pi5"
 fake_pi "$PI5" unbound 15

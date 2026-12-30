@@ -744,6 +744,24 @@ fiq_mask_has_iso() {
   [ $((mask & 4)) -ne 0 ]
 }
 
+# A file on the boot partition, written and flushed to the card, then read back; non-zero on any failure.
+boot_file_write() {
+  printf '%s' "$2" > "$1" && sync -- "$1" && [ "$(cat -- "$1" && printf x)" = "$2"x ]
+}
+# Puts new content in place of a boot file only once it is on the card; on a failure the file keeps its old content.
+# Returns non-zero when nothing changed, and stops the installer if even the old content cannot be put back.
+replace_boot_file() {
+  local file=$1 old=$2 content=$3 tmp="$1.tmp.$$"
+  if ! { boot_file_write "$tmp" "$content" && mv -f -- "$tmp" "$file"; }; then
+    rm -f -- "$tmp"
+    return 1
+  fi
+  sync -f -- "$file" && [ "$(cat -- "$file" && printf x)" = "$content"x ] && return 0
+  if boot_file_write "$tmp" "$old" && mv -f -- "$tmp" "$file" && sync -f -- "$file"; then return 1; fi
+  rm -f -- "$tmp"
+  die "DO NOT REBOOT THIS HOST: $file could not be written and its old content could not be put back. Copy $file.before-aster over it (or fix its one line by hand) and check it before any reboot."
+}
+
 install_dwc_otg_option() {
   step "6d/8 the USB controller of a Raspberry Pi 3 or older (dwc_otg)"
   if ! dwc_otg_in_use; then
@@ -756,7 +774,7 @@ install_dwc_otg_option() {
      fiq_mask_has_iso "$(cat "$params/fiq_fsm_mask" 2>/dev/null)"; then
     running_iso=1
   fi
-  local cmdline file line value new boot_arg=$DWC_OTG_ARG
+  local cmdline file original line later_lines='' value new boot_arg=$DWC_OTG_ARG
   if ! cmdline=$(boot_cmdline); then
     [ "$running_iso" -eq 0 ] && { ok "dwc_otg keeps isochronous transfers out of its FIQ"; return; }
     warn "Add $DWC_OTG_ARG to the kernel command line yourself, then reboot: no cmdline.txt was found in /boot/firmware or /boot.
@@ -770,22 +788,44 @@ $DWC_OTG_WHY"
     return
   fi
   file=$(sysfile "$cmdline")
-  line=$(head -n 1 "$file")
+  if ! original=$(cat -- "$file" && printf x); then
+    warn "Add $DWC_OTG_ARG to the kernel command line in $cmdline yourself, then reboot: the file could not be read.
+$DWC_OTG_WHY"
+    return
+  fi
+  original=${original%x}
+  line=${original%%$'\n'*}
   line=${line%$'\r'}
+  [[ $original == *$'\n'* ]] && later_lines=${original#*$'\n'}
   value=$(printf '%s\n' "$line" | tr ' ' '\n' | sed -n 's/^dwc_otg\.fiq_fsm_mask=//p' | tail -1)
   if [ -n "$value" ] && ! fiq_mask_has_iso "$value"; then
     boot_arg=dwc_otg.fiq_fsm_mask=$value
     ok "$cmdline sets $boot_arg"
   else
+    # Only a first line that names the root file system is a kernel command line this step knows how to extend.
+    if ! [[ $line =~ (^|[[:space:]])root= ]]; then
+      warn "Add $DWC_OTG_ARG to the kernel command line in $cmdline yourself, then reboot: its first line has no root=, so it was left as it is.
+$DWC_OTG_WHY"
+      return
+    fi
     if [ -n "$value" ]; then
       new=$(printf '%s\n' "$line" | sed -E "s/(^| )dwc_otg\.fiq_fsm_mask=[^ ]*/\1$DWC_OTG_ARG/g")
     else
       new="${line%"${line##*[! ]}"} $DWC_OTG_ARG"
     fi
-    # The boot partition is FAT: a copy of the original once, then a whole new file renamed over the old one.
-    [ -e "$file.before-aster" ] || cp "$file" "$file.before-aster" || die "cannot back up $file"
-    { printf '%s\n' "$new"; tail -n +2 "$file"; } > "$file.tmp.$$" || die "cannot write $file.tmp.$$"
-    mv -f "$file.tmp.$$" "$file" || die "cannot replace $file"
+    # The boot partition is FAT, read by the firmware: a copy of the original once, then the new file, each on the card
+    # before the next step. A full or failing card leaves cmdline.txt as it was.
+    if [ ! -e "$file.before-aster" ] && ! boot_file_write "$file.before-aster" "$original"; then
+      rm -f -- "$file.before-aster"
+      warn "Check the boot partition (full? read-only? a failing card? df -h $(dirname "$cmdline")), then run install.sh again: $cmdline was left as it was because a copy of it could not be written there.
+$DWC_OTG_WHY"
+      return
+    fi
+    if ! replace_boot_file "$file" "$original" "$new"$'\n'"$later_lines"; then
+      warn "Check the boot partition (full? read-only? a failing card? df -h $(dirname "$cmdline")), then run install.sh again: $cmdline was left as it was because the new one could not be written to the card.
+$DWC_OTG_WHY"
+      return
+    fi
     did "added $DWC_OTG_ARG to $cmdline (the original is in $cmdline.before-aster)"
   fi
   if [ "$running_iso" -eq 1 ]; then
