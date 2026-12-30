@@ -1,5 +1,5 @@
 # Aster — development compose: builds both images from this checkout and runs them against a local .dev/srv tree.
-# Usage, from the repository root: create .dev/srv first (README.md, "Run the stack from the checkout"), then:
+# Usage, from the repository root: create .dev/srv first (docs/DEVELOPMENT.md), then:
 #   docker compose -f docker/compose.dev.yml up --build
 # Never used in production: the appliance's own file is docker-compose.yml at the root, which this one extends. Every
 # path below is relative to this file's directory, which is the project directory compose takes from `-f`.

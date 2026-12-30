@@ -252,14 +252,14 @@ if have swapon; then
   elif [ -z "$swap_on_disk" ]; then
     ok "swap is zram only ($(printf '%s' "$swap" | tr '\n' ' ')) — compressed RAM, never written to the card"
   else
-    warn "swap on disk ($swap_on_disk) — on a card it is the largest avoidable write source; turn it off in the OS image, the installer does not (README: SD-card wear)"
+    warn "swap on disk ($swap_on_disk) — on a card it is the largest avoidable write source; turn it off in the OS image, the installer does not (docs/TROUBLESHOOTING.md: SD card)"
   fi
 fi
 
 journald_storage=$(grep -rhs '^Storage=' /etc/systemd/journald.conf /etc/systemd/journald.conf.d/*.conf 2>/dev/null | tail -1 | cut -d= -f2 || true)
 case ${journald_storage:-default} in
   volatile|none) ok "journald storage: ${journald_storage}" ;;
-  *) warn "journald storage: ${journald_storage:-default (persistent on most systems)} — Storage=volatile keeps the journal in RAM; set it in the OS image, the installer does not (README: SD-card wear)" ;;
+  *) warn "journald storage: ${journald_storage:-default (persistent on most systems)} — Storage=volatile keeps the journal in RAM; set it in the OS image, the installer does not (docs/TROUBLESHOOTING.md: SD card)" ;;
 esac
 
 # Healthcheck temporary files are in RAM when containerd and each container's shim (its init's parent) have the TMPDIR

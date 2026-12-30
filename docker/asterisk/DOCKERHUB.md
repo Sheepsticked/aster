@@ -27,7 +27,8 @@ context. The console: `docker exec -it asterisk asterisk -r`.
 
 - Asterisk 20 with PJSIP, the basic dialplan apps, English and Russian sounds and music on hold. Only the modules in
   [menuselect.opts](https://github.com/Sheepsticked/aster/blob/main/docker/asterisk/menuselect.opts) are built: no
-  voicemail, queues, AGI or ARI.
+  voicemail, queues, AGI or ARI. For more, add them there and run
+  `docker build --target asterisk-dongle-quectel -t my/asterisk docker/asterisk`.
 - Both drivers at pinned commits with
   [patches](https://github.com/Sheepsticked/aster/blob/main/docker/asterisk/patches/README.md): a crash fix in
   Quectel port discovery, audio for two Quectel USB-sound-card calls at once, recovery from a sound card that does
@@ -42,7 +43,7 @@ context. The console: `docker exec -it asterisk asterisk -r`.
 - Keep ModemManager off the modems (the `ID_MM_*` lines of
   [90-aster.rules](https://github.com/Sheepsticked/aster/blob/main/install/udev/90-aster.rules)). A Quectel's USB
   sound card needs `options snd_usb_audio lowlatency=0` on the host, and on a Raspberry Pi 3 or older the kernel
-  option `dwc_otg.fiq_fsm_mask=0x3` ([why](https://github.com/Sheepsticked/aster#requirements)).
+  option `dwc_otg.fiq_fsm_mask=0x3` ([why](https://github.com/Sheepsticked/aster/blob/main/docs/TROUBLESHOOTING.md)).
 
 ## Tags
 

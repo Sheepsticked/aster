@@ -34,7 +34,7 @@ done nothing.
 | `aster_http_port` | `80` | `--http-port` (the controller runs as root in its container, so a port below 1024 binds; the old appliance's web UI on it is stopped) |
 | `aster_image_source` | `pull` | `--build` or `--pull` (and `ASTER_IMAGE_SOURCE` in `.env`, which `update.sh` then follows) |
 | `aster_image_ns`, `aster_version` | `sheepsticked`, `latest` | `ASTER_IMAGE_NS` / `ASTER_VERSION`: which images `--pull` pulls (a local build uses `aster`, `dev`) |
-| `aster_sd_tuning` | `auto` | accepted and ignored: `install.sh` does not tune the host (swap, journald, `/tmp`) — see the README's "SD-card wear" |
+| `aster_sd_tuning` | `auto` | accepted and ignored: `install.sh` does not tune the host (swap, journald, `/tmp`) — see [Troubleshooting](../../../../docs/TROUBLESHOOTING.md#sd-card) |
 | `aster_install_docker` | `false` | `--install-docker`: let the installer apt-install Docker when it is missing |
 | `aster_rebuild` | `false` | `--rebuild`: build the images again even when they are there. **Recreates both containers, so calls drop** |
 | `aster_start` | `true` | `false` passes `--skip-up`: everything but starting the containers |

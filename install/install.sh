@@ -847,7 +847,7 @@ install_runtime() {
 # Host tuning (swap, journald, tmpfs) is left to the OS; --sd-tuning/--no-sd-tuning are accepted and ignored.
 sd_tuning() {
   step "7b/8 SD-card write tuning"
-  ok "not done by the installer: swap, journald and /tmp belong to the OS image (README: SD-card wear)"
+  ok "not done by the installer: swap, journald and /tmp belong to the OS image (docs/TROUBLESHOOTING.md: SD card)"
   [ "$SD_TUNING" != on ] || warn "--sd-tuning is accepted for compatibility and does nothing"
 }
 

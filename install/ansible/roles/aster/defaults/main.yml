@@ -16,7 +16,7 @@ aster_image_source: pull                 # --build | --pull, and ASTER_IMAGE_SOU
 # the same way: the published images are sheepsticked/aster-*:latest, a local build writes aster/aster-*:dev.
 aster_image_ns: "{{ 'sheepsticked' if aster_image_source == 'pull' else 'aster' }}"   # ASTER_IMAGE_NS
 aster_version: "{{ 'latest' if aster_image_source == 'pull' else 'dev' }}"            # ASTER_VERSION
-aster_sd_tuning: auto                    # auto | true | false — accepted and ignored: the installer does not tune the host (README: SD-card wear)
+aster_sd_tuning: auto                    # auto | true | false — accepted and ignored: the installer does not tune the host (docs/TROUBLESHOOTING.md: SD card)
 aster_install_docker: false              # --install-docker: let the installer apt-install Docker when it is missing
 aster_rebuild: false                     # --rebuild: build the images again even when they are there (recreates both containers)
 aster_start: true                        # false passes --skip-up: everything but starting the containers
