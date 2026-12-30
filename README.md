@@ -43,6 +43,7 @@ for you.
 - [Docker](https://docs.docker.com/engine/install/) 25 or newer with Compose 2.20.2 or newer
 - A USB modem and a SIM card with the PIN turned off. A powered USB hub is recommended
 - A SIP phone or a softphone app
+- Ports 80, 5038 and 5060 not used by other programs
 
 | Tested modem | Network | Driver |
 | --- | --- | --- |
