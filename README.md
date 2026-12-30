@@ -112,6 +112,9 @@ sudo aster update
 
 This makes a backup first. Calls in progress can drop during the update.
 
+The update replaces the containers. To also get the newest installer and `aster` commands, first run
+`sudo git -C /srv/aster pull`.
+
 To update several servers over SSH, see `tools/fleet-update.sh --help`.
 
 ### Backup
